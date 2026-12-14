@@ -88,6 +88,22 @@ IP changed!
 Updating home.example.com: 111.111.111.111 -> 123.123.123.123
 Successfully updated home.example.com to 123.123.123.123
 ```
+## 5. Zone ID and Record ID cache
+
+The first run looks up the Zone ID and Record ID of every configured record and stores them in:
+```
+/var/lib/cloudflare-ddns/ids.cache
+```
+Later runs reuse these IDs, so each run only needs one API call per record (to read its current IP) plus one more if the IP has changed.
+
+If a cached ID stops working (for example because the record was deleted and recreated), the script looks it up again and updates the cache automatically. Records removed from the configuration are also removed from the cache.
+
+To force a fresh lookup, delete the file:
+```
+sudo rm /var/lib/cloudflare-ddns/ids.cache
+```
+You can use a different location by setting `CACHE_FILE` in `/etc/cloudflare-ddns.conf`.
+
 # Setup automated runs
 
 ## 1. Create the systemd service
@@ -106,6 +122,10 @@ After=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/usr/local/bin/cloudflare-ddns.sh
+
+# Writable directory for the Zone ID / Record ID cache (/var/lib/cloudflare-ddns)
+StateDirectory=cloudflare-ddns
+StateDirectoryMode=0700
 
 # Security
 NoNewPrivileges=true
